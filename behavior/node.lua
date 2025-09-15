@@ -742,7 +742,12 @@ function EventListenNode:init(name, event_name, proxy_property)
     self.event_handler_id = LuaAPI.global_register_custom_event(event_name, function(_, _, data)
         local property = BT.Utils.get_node_property(self, "proxy_property")
         local blackboard = self.blackboard
-        blackboard:set(property, data)
+        if not blackboard then
+            return
+        end
+        if property and property ~= "" then
+            blackboard:set(property, data)
+        end
         self:execute()
     end)
 end
@@ -765,6 +770,10 @@ end
 
 function EventListenNode:get_event_name()
     return BT.Utils.get_node_property(self, "event_name")
+end
+
+function EventListenNode:set_blackboard(blackboard)
+    DecoratorNode.set_blackboard(self, blackboard)
 end
 
 -- 导出所有节点类

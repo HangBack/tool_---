@@ -14,15 +14,6 @@ function AIConfig.build_tree(config)
     -- 清空子树缓存
     AIConfig.subtree_cache = {}
 
-    -- 先构建所有子树
-    if config.subtrees then
-        for tree_name, subtree_config in pairs(config.subtrees) do
-            local builder = BT.TreeBuilder:new()
-            local subtree_root = AIConfig.build_node(builder, subtree_config, config.subtrees)
-            AIConfig.subtree_cache[tree_name] = subtree_root
-        end
-    end
-
     -- 构建主树
     local builder = BT.TreeBuilder:new()
     local node = AIConfig.build_node(builder, config, config.subtrees)
@@ -35,7 +26,7 @@ end
 ---@param config table
 ---@param subtrees table? 子树配置表
 ---@return BaseNode?
-function AIConfig.build_node(builder, config, subtrees, x)
+function AIConfig.build_node(builder, config, subtrees)
     if config.type == BT.NodeType.SEQUENCE then
         builder:sequence(config.name)
     elseif config.type == BT.NodeType.FALLBACK then
@@ -102,7 +93,7 @@ function AIConfig.build_node(builder, config, subtrees, x)
 
     if config.children then
         for _, child in ipairs(config.children) do
-            AIConfig.build_node(builder, child, subtrees, x)
+            AIConfig.build_node(builder, child, subtrees)
         end
     end
     local result = builder:end_node()
