@@ -35,7 +35,7 @@ end
 ---@param config table
 ---@param subtrees table? 子树配置表
 ---@return BaseNode?
-function AIConfig.build_node(builder, config, subtrees)
+function AIConfig.build_node(builder, config, subtrees, x)
     if config.type == BT.NodeType.SEQUENCE then
         builder:sequence(config.name)
     elseif config.type == BT.NodeType.FALLBACK then
@@ -82,13 +82,12 @@ function AIConfig.build_node(builder, config, subtrees)
         return
     elseif config.type == BT.NodeType.EVENT_LISTEN then
         builder:event_listen(config.name, config.event_name, config.proxy_property)
-        return
     elseif config.type == BT.NodeType.SUBTREE_REF then
         -- 处理子树引用装饰器节点
         builder:subtree_ref(config.name, config.subtree_name)
 
         -- 获取当前构建的节点并动态构建子树
-        local current_node = builder.node_stack[#builder.node_stack]
+        local current_node = builder.node_stack[#builder.node_stack] --[[@as SubtreeRefNode]]
         if subtrees and subtrees[config.subtree_name] then
             -- 动态构建子树，避免deep_copy造成循环引用
             local subtree_builder = BT.TreeBuilder:new()
@@ -103,7 +102,7 @@ function AIConfig.build_node(builder, config, subtrees)
 
     if config.children then
         for _, child in ipairs(config.children) do
-            AIConfig.build_node(builder, child, subtrees)
+            AIConfig.build_node(builder, child, subtrees, x)
         end
     end
     local result = builder:end_node()
