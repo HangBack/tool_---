@@ -1,22 +1,22 @@
 require "ClassUtils"
 require "behavior.tree"
 
----@class AIConfig
-AIConfig = {}
+---@class Behavior
+local Behavior = {}
 
 -- 子树缓存，避免重复构建
-AIConfig.subtree_cache = {}
+Behavior.subtree_cache = {}
 
 -- 根据配置构建行为树
 ---@param config table 配置表，包含根节点和subtrees
 ---@return BehaviorTree
-function AIConfig.build_tree(config)
+function Behavior.build_tree(config)
     -- 清空子树缓存
-    AIConfig.subtree_cache = {}
+    Behavior.subtree_cache = {}
 
     -- 构建主树
     local builder = BT.TreeBuilder:new()
-    local node = AIConfig.build_node(builder, config, config.subtrees)
+    local node = Behavior.build_node(builder, config, config.subtrees)
     local tree = builder:build(node)
 
     return tree
@@ -26,7 +26,7 @@ end
 ---@param config table
 ---@param subtrees table? 子树配置表
 ---@return BaseNode?
-function AIConfig.build_node(builder, config, subtrees)
+function Behavior.build_node(builder, config, subtrees)
     if config.type == BT.NodeType.SEQUENCE then
         builder:sequence(config.name)
     elseif config.type == BT.NodeType.FALLBACK then
@@ -82,7 +82,7 @@ function AIConfig.build_node(builder, config, subtrees)
         if subtrees and subtrees[config.subtree_name] then
             -- 动态构建子树，避免deep_copy造成循环引用
             local subtree_builder = BT.TreeBuilder:new()
-            local subtree_root = AIConfig.build_node(subtree_builder, subtrees[config.subtree_name], subtrees)
+            local subtree_root = Behavior.build_node(subtree_builder, subtrees[config.subtree_name], subtrees)
             if subtree_root then
                 current_node:set_subtree_root(subtree_root)
             end
@@ -93,7 +93,7 @@ function AIConfig.build_node(builder, config, subtrees)
 
     if config.children then
         for _, child in ipairs(config.children) do
-            AIConfig.build_node(builder, child, subtrees)
+            Behavior.build_node(builder, child, subtrees)
         end
     end
     local result = builder:end_node()
@@ -106,19 +106,76 @@ end
 ---@param subtree_name string 子树名称
 ---@param subtrees table? 子树配置表
 ---@return BaseNode?
-function AIConfig.get_subtree_root(subtree_name, subtrees)
+function Behavior.get_subtree_root(subtree_name, subtrees)
     -- 先从缓存中查找
-    if AIConfig.subtree_cache[subtree_name] then
-        return AIConfig.subtree_cache[subtree_name]
+    if Behavior.subtree_cache[subtree_name] then
+        return Behavior.subtree_cache[subtree_name]
     end
 
     -- 如果缓存中没有，尝试从subtrees配置中构建
     if subtrees and subtrees[subtree_name] then
         local builder = BT.TreeBuilder:new()
-        local subtree_root = AIConfig.build_node(builder, subtrees[subtree_name], subtrees)
-        AIConfig.subtree_cache[subtree_name] = subtree_root
+        local subtree_root = Behavior.build_node(builder, subtrees[subtree_name], subtrees)
+        Behavior.subtree_cache[subtree_name] = subtree_root
         return subtree_root
     end
 
     return nil
 end
+
+---@class Frameout
+---@field frame integer 当前帧数
+---@field left_count integer 剩余次数
+---@field status boolean 状态
+---@field destroy fun() 销毁计时器
+---@field pause fun() 暂停计时器
+---@field resume fun() 恢复计时器
+
+---@param interval integer 计时间隔（单位：帧）
+---@param callback fun(frameout: Frameout) 回调函数
+---@param count integer? 重复次数，-1为无限次
+---@param immediately boolean? 是否立即执行回调
+SetFrameOut = function(interval, callback, count, immediately)
+    count = count or 1
+    ---@type Frameout
+    local frameout = {}
+    frameout.frame = 0
+    frameout.left_count = count
+    frameout.status = true
+    local decorator = function()
+        frameout.frame = frameout.frame + interval
+        if count > 0 then
+            frameout.left_count = frameout.left_count - 1
+        end
+        callback(frameout)
+        if frameout and count > 0 and (frameout.left_count == 0) then
+            frameout.destroy()
+        end
+    end
+    local handler = LuaAPI.global_register_trigger_event(
+        { EVENT.REPEAT_TIMEOUT, math.tofixed(interval) / 30.0 }, decorator
+    )
+    ---销毁计时器
+    frameout.destroy = function()
+        LuaAPI.global_unregister_trigger_event(handler)
+        frameout = nil
+    end
+    ---暂停计时器
+    frameout.pause = function ()
+        LuaAPI.global_unregister_trigger_event(handler)
+        frameout.status = false
+    end
+    ---恢复计时器
+    frameout.resume = function ()
+        handler = LuaAPI.global_register_trigger_event(
+            { EVENT.REPEAT_TIMEOUT, math.tofixed(interval) / 30.0 }, decorator
+        )
+        frameout.status = true
+    end
+    if immediately then
+        decorator()
+    end
+    return frameout
+end
+
+return Behavior

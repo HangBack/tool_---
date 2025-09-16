@@ -6,7 +6,7 @@ class IconRenderer {
         document.addEventListener('DOMContentLoaded', () => {
             IconRenderer.renderAllIcons();
         });
-        
+
         // 监听DOM变化，自动渲染新添加的icon
         const observer = new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
@@ -22,18 +22,18 @@ class IconRenderer {
                 });
             });
         });
-        
+
         observer.observe(document.body, {
             childList: true,
             subtree: true
         });
     }
-    
+
     static renderAllIcons() {
         const icons = document.querySelectorAll('icon');
         icons.forEach(icon => IconRenderer.renderIcon(icon));
     }
-    
+
     static renderIcon(iconElement) {
         const path = iconElement.getAttribute('path');
         if (path) {
@@ -42,7 +42,7 @@ class IconRenderer {
             iconElement.style.backgroundSize = 'contain';
             iconElement.style.backgroundRepeat = 'no-repeat';
             iconElement.style.backgroundPosition = 'center';
-            
+
             // 添加错误处理类，如果图片加载失败会自动隐藏
             iconElement.style.display = 'inline-block';
             iconElement.style.width = iconElement.style.width || '16px';
@@ -3021,21 +3021,19 @@ class BehaviorTreeEditor {
 
     // 设置管理方法
     openSettings() {
+        this.settingVars = JSON.parse(localStorage.getItem("functionPrefixVars"));
+        console.log(this.settingVars)
+        this.renderSettingVarsList();
+
         const modal = document.getElementById('settings-modal');
-        const prefixInput = document.getElementById('function-prefix');
         const connectionStyleSelect = document.getElementById('connection-style');
 
         // 载入当前设置
-        const currentPrefix = localStorage.getItem('functionPrefix') || '';
         const currentConnectionStyle = localStorage.getItem('connectionStyle') || 'curved';
 
-        prefixInput.value = currentPrefix;
         connectionStyleSelect.value = currentConnectionStyle;
 
         modal.classList.add('show');
-
-        // 聚焦到输入框
-        setTimeout(() => prefixInput.focus(), 100);
     }
 
     closeSettings() {
@@ -3044,17 +3042,14 @@ class BehaviorTreeEditor {
     }
 
     saveSettings() {
-        const prefixInput = document.getElementById('function-prefix');
         const connectionStyleSelect = document.getElementById('connection-style');
-
-        const newPrefix = prefixInput.value.trim();
         const newConnectionStyle = connectionStyleSelect.value;
 
         // 保存到localStorage
-        if (newPrefix) {
-            localStorage.setItem('functionPrefix', newPrefix);
+        if (this.settingVars) {
+            localStorage.setItem('functionPrefixVars', JSON.stringify(this.settingVars))
         } else {
-            localStorage.removeItem('functionPrefix');
+            localStorage.removeItem('functionPrefixVars');
         }
 
         localStorage.setItem('connectionStyle', newConnectionStyle);
@@ -3151,24 +3146,29 @@ class BehaviorTreeEditor {
         return this.connectionStyle;
     }
 
-    getFunctionPrefix() {
-        return localStorage.getItem('functionPrefix') || '';
-    }
-
     formatFunctionOutput(functionName) {
         if (!functionName) return '';
 
-        // 如果以?开头，忽略通用路径前缀
+        // 处理 ? 开头的特殊情况
         if (functionName.startsWith('?')) {
-            const actualFunctionName = functionName.substring(1); // 去掉?前缀
+            const actualFunctionName = functionName.substring(1);
             return `require "${actualFunctionName}"`;
         }
 
-        const prefix = this.getFunctionPrefix();
-        if (prefix) {
-            return `require "${prefix}.${functionName}"`;
-        } else {
-            return `require "${functionName}"`;
+        // 处理 %xxx% 格式的特殊前缀
+        const specialPrefixMatch = functionName.match(/^%(.+?)%(.*)$/);
+        if (specialPrefixMatch) {
+            const [, prefixKey, actualFunctionName] = specialPrefixMatch;
+            const functionPrefixVars = JSON.parse(localStorage.getItem("functionPrefixVars"));
+
+            const specialPrefix = functionPrefixVars.find(e => e.name == prefixKey).value || '';
+
+
+            if (specialPrefix) {
+                return `require "${specialPrefix}.${actualFunctionName}"`;
+            } else {
+                return `require "${actualFunctionName}"`;
+            }
         }
     }
 
@@ -4821,6 +4821,27 @@ class BehaviorTreeEditor {
         this.renderParamsList();
     }
 
+    // 添加参数
+    addSettingVars() {
+        if (!this.settingVars) {
+            this.settingVars = [];
+        }
+
+        // 添加新参数
+        this.settingVars.push({
+            name: '',
+            value: '',
+        });
+
+        // 重新渲染参数列表
+        this.renderSettingVarsList();
+
+        // 保存更改
+        this.saveToStorage();
+        this.saveHistoryState('添加变量');
+        this.showNotification('已添加新变量');
+    }
+
     // 渲染参数列表
     renderParamsList() {
         const paramsContainer = document.getElementById('params-list');
@@ -4844,6 +4865,43 @@ class BehaviorTreeEditor {
         }
     }
 
+    // 渲染参数列表
+    renderSettingVarsList() {
+        const paramsContainer = document.getElementById('setting-vars-list');
+        if (!paramsContainer || !this.settingVars) return;
+
+        const vars = this.settingVars || [];
+
+        if (vars.length === 0) {
+            paramsContainer.innerHTML = `
+            <div class="params-list" id="setting-vars-list">
+                <!-- 参数列表动态生成 -->
+                <div class="no-params-hint" id="no-setting-vars-hint">
+                    暂无参数，点击上方 + 按钮添加参数
+                </div>
+            </div>
+        `;
+        } else {
+            paramsContainer.innerHTML = `
+                ${vars.map((variable, index) => this.renderSettingVarItem(variable, index)).join('')}
+            `;
+        }
+    }
+
+    // 渲染单个参数项
+    renderSettingVarItem(variable, index) {
+        return `
+            <div class="setting-vars-item" data-index="${index}">
+                    <input type="text" class="param-name" value="${variable.name || ''}""  
+                           placeholder="变量名" oninput="bte.updateSettingVars(this, ${index}, 'name')">
+                    <input type="text" class="param-value" value='${variable.value || ''}' 
+                           placeholder="路径前缀" 
+                           oninput="bte.updateSettingVars(this, ${index}, 'value')">
+                    <button class="remove-param-btn" onclick="bte.removeSettingVars(${index})" title="删除参数">×</button>
+            </div>
+        `;
+    }
+
     // 渲染单个参数项
     renderParameterItem(param, index) {
         return `
@@ -4860,8 +4918,6 @@ class BehaviorTreeEditor {
 
     // 添加参数
     addParameter() {
-        console.log(!this.selectedNode, !['CONDITION', 'ACTION'].includes(this.selectedNode.type), !['CONDITION_INTERRUPT'].includes(this.selectedNode.decoratorType));
-
         if (!(this.selectedNode && (['CONDITION', 'ACTION'].includes(this.selectedNode.type) || ['CONDITION_INTERRUPT'].includes(this.selectedNode.decoratorType)))) {
             return;
         }
@@ -4924,6 +4980,25 @@ class BehaviorTreeEditor {
         }, 1000);
     }
 
+    // 更新参数
+    updateSettingVars(obj, index, field) {
+        if (!this.settingVars) {
+            return;
+        }
+
+        const oldValue = this.settingVars[index][field];
+        this.settingVars[index][field] = obj.value;
+
+        // 保存更改
+        this.saveToStorage();
+
+        // 延迟保存历史状态，避免频繁输入时产生过多历史记录
+        clearTimeout(this.settingVarsUpdateTimeout);
+        this.settingVarsUpdateTimeout = setTimeout(() => {
+            this.saveHistoryState('修改变量');
+        }, 1000);
+    }
+
     // 删除参数
     removeParameter(index) {
         if (!this.selectedNode || !this.selectedNode.params || index < 0 || index >= this.selectedNode.params.length) {
@@ -4940,6 +5015,24 @@ class BehaviorTreeEditor {
         this.saveToStorage();
         this.saveHistoryState('删除参数');
         this.showNotification('参数已删除');
+    }
+
+    // 删除参数
+    removeSettingVars(index) {
+        if (!this.settingVars) {
+            return;
+        }
+
+        // 删除参数
+        this.settingVars.splice(index, 1);
+
+        // 重新渲染参数列表
+        this.renderSettingVarsList();
+
+        // 保存更改
+        this.saveToStorage();
+        this.saveHistoryState('删除变量');
+        this.showNotification('变量已删除');
     }
 }
 
@@ -4963,23 +5056,23 @@ const nodeTypeInfo = {
     SEQUENCE: { name: "顺序节点", description: "顺序执行子节点，直到一个子节点执行失败，该节点返回成功并不再执行接下来的子节点。全部成功时该节点返回成功" },
     FALLBACK: { name: "选择节点", description: "顺序执行子节点，直到一个子节点执行成功则该节点返回成功并不再执行接下来的子节点，全部失败时该节点返回失败。" },
     PARALLEL: { name: "并行节点", description: "并行执行所有子节点，按照策略决定什么时候返回成功、失败或运行" },
-    CONDITION: { name: "条件节点", description: "条件判断节点，只能返回成功和失败状态"},
-    ACTION: { name: "行为节点", description: "执行具体行为，可以返回成功、运行和失败三种状态"},
-    DECORATOR: { name: "装饰节点", description: "装饰节点，只有一个子节点，其中包含多种装饰器类型，每种装饰器类型对结果造成不同影响。"},
-    BLACKBOARD: { name: "黑板节点", description: "共享数据黑板，管理全局变量，可在绝大多数节点属性输入框中通过输入“"},
-    SUBTREE: { name: "子树节点", description: "可复用的子树，支持模块化设计，它只能有一个子节点，通过装饰器的“引用子树”类型节点，引用具体名称即可引用该子树节点。"}
+    CONDITION: { name: "条件节点", description: "条件判断节点，只能返回成功和失败状态" },
+    ACTION: { name: "行为节点", description: "执行具体行为，可以返回成功、运行和失败三种状态" },
+    DECORATOR: { name: "装饰节点", description: "装饰节点，只有一个子节点，其中包含多种装饰器类型，每种装饰器类型对结果造成不同影响。" },
+    BLACKBOARD: { name: "黑板节点", description: "共享数据黑板，管理全局变量，可在绝大多数节点属性输入框中通过输入“" },
+    SUBTREE: { name: "子树节点", description: "可复用的子树，支持模块化设计，它只能有一个子节点，通过装饰器的“引用子树”类型节点，引用具体名称即可引用该子树节点。" }
     // ... 其他节点类型
 };
 
 // 添加节点类型点击事件
 document.querySelectorAll('.node-type').forEach(nodeType => {
-    nodeType.addEventListener('mouseover', function() {
+    nodeType.addEventListener('mouseover', function () {
         // 移除其他节点的选中状态
         document.querySelectorAll('.node-type').forEach(nt => nt.classList.remove('selected'));
         // 添加当前节点的选中状态
         this.classList.add('selected');
         document.querySelector('#node-type-info').style.display = 'block';
-        
+
         // 更新底部信息显示
         const type = this.dataset.type;
         const info = nodeTypeInfo[type];
@@ -4989,7 +5082,7 @@ document.querySelectorAll('.node-type').forEach(nodeType => {
         }
     });
 
-    nodeType.addEventListener('mouseout', function() {
+    nodeType.addEventListener('mouseout', function () {
         document.querySelectorAll('.node-type').forEach(nt => nt.classList.remove('selected'));
         document.querySelector('#node-type-info').style.display = 'none';
 

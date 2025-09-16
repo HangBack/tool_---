@@ -2135,6 +2135,16 @@ body {
     transition: all 0.2s ease;
 }
 
+.setting-vars-item {
+    display: grid;
+    grid-template-columns: 1fr 2fr auto;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    margin: 6px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
 .param-item input {
     padding: 5px;
 }
@@ -2661,6 +2671,25 @@ body {
 }
 
 .help-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(74, 159, 245, 0.8);
+}
+
+/* 滚动条样式 */
+.settings-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.settings-body::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+.settings-body::-webkit-scrollbar-thumb {
+    background: rgba(74, 159, 245, 0.6);
+    border-radius: 4px;
+}
+
+.settings-body::-webkit-scrollbar-thumb:hover {
     background: rgba(74, 159, 245, 0.8);
 }
 

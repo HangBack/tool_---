@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,12 +8,13 @@
     <link rel="stylesheet" href="./styles.css">
     <!-- 引入markdown相关库 -->
     <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
-    
+
     <!-- 引入highlight.js代码高亮库 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/lua.min.js"></script>
 </head>
+
 <body>
     <div class="toolbar">
         <div class="toolbar-left">
@@ -41,14 +43,14 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="toolbar-center">
             <div class="current-file-info">
                 <icon path="./icons/file.png" style="width: 20px;height: 20px;"></icon>
                 <span id="current-file-display">默认文件</span>
             </div>
         </div>
-        
+
         <div class="toolbar-right">
             <div class="toolbar-group">
                 <button class="toolbar-btn" id="new-file-btn">
@@ -71,7 +73,7 @@
             </button>
         </div>
     </div>
-    
+
     <div class="container">
         <div class="panel left-panel">
             <h2 class="panel-title">节点定义</h2>
@@ -109,7 +111,7 @@
                     <span class="node-type-name">子树</span>
                 </div>
             </div>
-            
+
             <div class="node-type-info" id="node-type-info" style="display: none;">
                 <div class="node-info-content">
                     <div class="node-info-name"></div>
@@ -117,17 +119,19 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="canvas-container" id="canvas-container">
             <svg class="connections" id="connections"></svg>
             <div class="canvas" id="canvas"></div>
-            
+
             <!-- 垃圾桶删除区域 -->
             <div class="trash-zone" id="trash-zone">
-                <span class="trash-icon"><icon path="./icons/trash.png" style="width: 45px;height: 45px;"></icon></span>
+                <span class="trash-icon">
+                    <icon path="./icons/trash.png" style="width: 45px;height: 45px;"></icon>
+                </span>
                 <span class="trash-text">删除</span>
             </div>
-            
+
             <div class="canvas-toolbar">
                 <div class="tool-item active" id="select-tool" title="选择工具 (1)">
                     <icon path="./icons/select.png"></icon>
@@ -142,21 +146,25 @@
                     <icon path="./icons/disconnect.png"></icon>
                 </div>
             </div>
-            
+
             <div class="zoom-controls">
                 <div class="zoom-btn" id="zoom-in">+</div>
                 <div class="zoom-btn" id="zoom-out">-</div>
-                <div class="zoom-btn" id="reset-view"><icon path="./icons/reset.png"></icon></div>
-                <div class="zoom-btn" id="center-nodes" title="定位到节点"><icon path="./icons/location.png"></icon></div>
+                <div class="zoom-btn" id="reset-view">
+                    <icon path="./icons/reset.png"></icon>
+                </div>
+                <div class="zoom-btn" id="center-nodes" title="定位到节点">
+                    <icon path="./icons/location.png"></icon>
+                </div>
             </div>
-            
+
             <div class="status-bar">
                 缩放: <span id="zoom-level">100%</span> | 节点数: <span id="node-count">0</span>
             </div>
-            
+
             <div class="auto-save-indicator" id="auto-save">已自动保存</div>
         </div>
-        
+
         <div class="panel right-panel" id="property-panel">
             <h2 class="panel-title" id="panel-property" style="display: none;">节点属性</h2>
             <div id="property-form" style="display: none;">
@@ -190,7 +198,8 @@
                 </div>
                 <div class="form-group">
                     <label id="position-toggle" style="cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                        <icon id="position-arrow" path="./icons/right-arrow.png" style="transition: transform 0.2s ease;"></icon>
+                        <icon id="position-arrow" path="./icons/right-arrow.png"
+                            style="transition: transform 0.2s ease;"></icon>
                         节点位置
                     </label>
                     <div id="position-content" style="display: none; margin-top: 8px;">
@@ -206,26 +215,27 @@
                         </div>
                     </div>
                 </div>
-                        <div class="form-group" id="function-group">
-                            <label for="node-function">函数名:</label>
-                            <input type="text" id="node-function" placeholder="输入函数名">
-                        </div>
+                <div class="form-group" id="function-group">
+                    <label for="node-function">函数名:</label>
+                    <input type="text" id="node-function" placeholder="输入函数名">
+                </div>
 
-                        <div class="form-group" id="node-params-group" style="display: none;">
-                            <label>函数参数:</label>
-                            <div class="params-container">
-                                <div class="params-header">
-                                    <span>参数配置</span>
-                                    <button type="button" class="add-param-btn" id="add-param-btn" title="添加参数" onclick="bte.addParameter()">+</button>
-                                </div>
-                                <div class="params-list" id="params-list">
-                                    <!-- 参数列表动态生成 -->
-                                    <div class="no-params-hint" id="no-params-hint">
-                                        暂无参数，点击上方 + 按钮添加参数
-                                    </div>
-                                </div>
+                <div class="form-group" id="node-params-group" style="display: none;">
+                    <label>函数参数:</label>
+                    <div class="params-container">
+                        <div class="params-header">
+                            <span>参数配置</span>
+                            <button type="button" class="add-param-btn" id="add-param-btn" title="添加参数"
+                                onclick="bte.addParameter()">+</button>
+                        </div>
+                        <div class="params-list" id="params-list">
+                            <!-- 参数列表动态生成 -->
+                            <div class="no-params-hint" id="no-params-hint">
+                                暂无参数，点击上方 + 按钮添加参数
                             </div>
                         </div>
+                    </div>
+                </div>
                 <div class="form-group" id="policy-group">
                     <label for="node-policy">并行策略</label>
                     <select id="node-policy">
@@ -234,7 +244,7 @@
                         <option value="REQUIRE_ALL">全部成功才完成</option>
                     </select>
                 </div>
-                
+
                 <!-- 装饰器特定属性 -->
                 <div class="form-group" id="repeater-count-group" style="display: none;">
                     <label for="repeater-count">重复次数</label>
@@ -272,19 +282,19 @@
                     <label for="node-comment">注释说明</label>
                     <textarea id="node-comment" placeholder="添加节点注释说明"></textarea>
                 </div>
-                
+
                 <div class="action-buttons">
                     <button class="btn btn-secondary" id="delete-node">删除节点</button>
                 </div>
             </div>
-            
+
             <div class="preview-section">
                 <h2 class="panel-title">实时预览</h2>
                 <div class="action-buttons">
                     <button class="btn btn-primary" id="preview-lua-btn">预览 Lua 代码</button>
                 </div>
             </div>
-            
+
             <div class="export-section">
                 <h2 class="panel-title">导出行为树</h2>
                 <div class="action-buttons">
@@ -304,14 +314,28 @@
                 <span class="settings-close" id="settings-close">&times;</span>
             </div>
             <div class="settings-body">
-                <div class="setting-group">
-                    <label for="function-prefix">行为函数路径前缀</label>
-                    <input type="text" id="function-prefix" placeholder="例如: actions、behaviors" />
+                <div class="setting-group" id="setting-vars">
+                    <div class="params-container">
+                        <label>路径前缀变量</label>
+                        <div class="params-header">
+                            <span>变量管理</span>
+                            <button type="button" class="add-param-btn" id="add-setting-vars-btn" title="添加变量"
+                                onclick="bte.addSettingVars()">+</button>
+                        </div>
+                        <div class="params-list" id="setting-vars-list">
+                            <!-- 参数列表动态生成 -->
+                            <div class="no-params-hint" id="no-setting-vars-hint">
+                                暂无参数，点击上方 + 按钮添加参数
+                            </div>
+                        </div>
+                    </div>
                     <div class="setting-description">
-                        设置后，输入函数名"test"将输出为"require 'actions.test'"
+                        在动作/条件节点输入函数名时使用%xxx%作为前缀，即可以对应的值作为前缀输出。<br>
+                        例如添加字段%c% behavior.condition。<br>
+                        则%c%always_true会输出为behavior.condition.always_true
                     </div>
                 </div>
-                
+
                 <div class="setting-group">
                     <label for="connection-style">连线样式</label>
                     <select id="connection-style">
@@ -329,10 +353,10 @@
             </div>
         </div>
     </div>
-    
+
     <div class="notification" id="notification">操作成功！</div>
     <input type="file" id="file-input" class="hidden-file-input" accept=".json">
-    
+
     <!-- 文件管理模态框 -->
     <div class="file-manager-modal" id="file-manager-modal">
         <div class="file-manager-content">
@@ -346,7 +370,7 @@
                         当前文件: <span id="current-file-name">默认文件</span>
                     </div>
                 </div>
-                
+
                 <div class="file-list-container">
                     <div class="file-list-header">
                         <div>文件名</div>
@@ -357,7 +381,7 @@
                         <!-- 文件列表动态生成 -->
                     </div>
                 </div>
-                
+
                 <!-- 文件管理操作footer -->
                 <div class="file-manager-footer">
                     <div class="footer-left">
@@ -380,7 +404,7 @@
             </div>
         </div>
     </div>
-    
+
     <!-- 新建文件模态框 -->
     <div class="new-file-modal" id="new-file-modal">
         <div class="new-file-content">
@@ -425,7 +449,9 @@
     <div class="code-preview-modal" id="code-preview-modal">
         <div class="code-preview-container">
             <div class="code-preview-header">
-                <h2><icon path="./icons/preview.png" style="width: 1.5em;height: 1.5em;"></icon>Lua 代码预览</h2>
+                <h2>
+                    <icon path="./icons/preview.png" style="width: 1.5em;height: 1.5em;"></icon>Lua 代码预览
+                </h2>
                 <div class="code-preview-controls">
                     <button class="btn btn-primary" id="copy-code-btn" title="复制代码">
                         <icon path="./icons/copy.png" style="width: 1.5em;height: 1.5em;"></icon>
@@ -442,4 +468,5 @@
 
     <script src="./script.js"></script>
 </body>
+
 </html>
